@@ -28,7 +28,7 @@ label i{font-style:normal;font-weight:500;color:#6d6d75}
 input[type=text],textarea{width:100%;font:inherit;color:inherit;padding:12px 14px;border:1.5px solid #b9b1b3;border-radius:8px;background:#fff}
 textarea{min-height:140px;resize:vertical;font-size:16px}
 :focus-visible{outline:3px solid #d99aa3;outline-offset:2px}
-button,.btn{font:700 16px/1.2 Quicksand,"Segoe UI",sans-serif;padding:14px 20px;min-height:48px;border-radius:8px;border:1.5px solid #91212E;background:#fff;color:#91212E;cursor:pointer}
+button,.btn{display:inline-block;font:700 16px/1.2 Quicksand,"Segoe UI",sans-serif;padding:14px 20px;min-height:48px;border-radius:8px;border:1.5px solid #91212E;background:#fff;color:#91212E;cursor:pointer}
 button:hover{background:#faf1f1}.main{background:#91212E;color:#fff}.main:hover{background:#74161f}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .zoom{margin-top:14px}.zoom input{flex:1;min-width:140px;accent-color:#91212E;height:32px}.zoom label{margin:0}
@@ -63,14 +63,15 @@ dialog img{max-width:100%;max-height:64vh;display:block;margin:0 auto 12px}
 <fieldset><legend>Colour</legend><div class="seg">
 <label><input type="radio" name="theme" value="dark" checked><span>Dark</span></label><label><input type="radio" name="theme" value="light"><span>Light</span></label></div></fieldset>
 <h2>Save your banner</h2>
-<div class="row"><button class="main" id="share" type="button" hidden>Share banner</button><button class="main" id="dl" type="button">Download banner</button></div>
+<div class="row"><button class="main" id="share" type="button" hidden>Share banner</button><button class="main" id="dl" type="button">Download banner</button><button id="li" type="button">Post on LinkedIn</button></div>
 <p class="note" id="msg" role="status"></p>
 <label for="cap">A few words to go with it <i>(optional, edit as you like)</i></label><textarea id="cap"></textarea>
 <div class="row" style="margin-top:10px"><button id="copy" type="button">Copy the text</button></div>
 </div></main>
+<dialog id="ld"><h2 style="margin:0 0 12px">Post on LinkedIn</h2><p id="l1" style="margin:0 0 10px"></p><p id="l2" style="margin:0 0 18px"></p><div class="row" style="justify-content:center"><a class="btn main" id="lgo" target="_blank" rel="noopener" style="text-decoration:none">Open LinkedIn</a><button id="lx" type="button">Close</button></div><p class="note" style="margin-top:16px">Nothing is posted until you press Post on LinkedIn.</p></dialog>
 <dialog id="dlg"><img id="out" alt="Your banner"><p class="note" id="dnote" style="margin:0 0 14px"></p><button id="close" type="button">Close</button></dialog>
 <script>
-const P={"lines": ["Assessment Center", "Manager & Designer"], "dates": "24–27 January 2027", "hero": "bars", "file": "assess-manager-designer", "caption": "Looking forward to the Assessment Center Manager & Designer programme with ASSESS International in Cairo this January. If you are attending too, let us connect before we meet there."};
+const P={"lines": ["Assessment Center", "Manager & Designer"], "dates": "24–27 January 2027", "hero": "bars", "file": "assess-manager-designer", "caption": "Looking forward to the Assessment Center Manager & Designer programme with ASSESS International in Cairo, 24–27 January 2027. If you are attending too, let us connect before we meet there."};
 const $=i=>document.getElementById(i),RED='#91212E',FF='Quicksand,"Segoe UI",Tahoma,Arial,sans-serif';
 const S={photo:null,z:1,dx:0,dy:0,size:'square',theme:'dark'};
 const L={ // every number is in banner units
@@ -137,7 +138,8 @@ document.ondragover=e=>e.preventDefault();document.ondrop=e=>{e.preventDefault()
 for(const i of['nm','jt','co'])$(i).oninput=render;
 for(const r of document.querySelectorAll('.seg input'))r.onchange=()=>{S[r.name]=r.value;render()};
 $('cap').value=P.caption;
-async function make(){if(!$('nm').value.trim()){say('Please add your name first.',1);$('nm').focus();return}if(!S.photo){say('Please add your photo first.',1);$('pick').focus();return}
+function check(){if(!$('nm').value.trim()){say('Please add your name first.',1);$('nm').focus();return false}if(!S.photo){say('Please add your photo first.',1);$('pick').focus();return false}return true}
+async function make(){if(!check())return;
  const c=document.createElement('canvas');draw(c,S.size,S.theme,L[S.size].k);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.94));return new File([b],P.file+'-'+S.size+'.jpg',{type:'image/jpeg'})}
 const touch=matchMedia('(pointer:coarse)').matches;let ou;
 $('dl').onclick=async()=>{const f=await make();if(!f)return;if(ou)URL.revokeObjectURL(ou);ou=URL.createObjectURL(f);const a=document.createElement('a');a.href=ou;a.download=f.name;document.body.append(a);a.click();a.remove();say('Your banner has been downloaded.');
@@ -145,6 +147,16 @@ $('dl').onclick=async()=>{const f=await make();if(!f)return;if(ou)URL.revokeObje
 $('close').onclick=()=>$('dlg').close();
 try{if(touch&&navigator.canShare&&navigator.canShare({files:[new File(['x'],'x.jpg',{type:'image/jpeg'})]})){$('share').hidden=false;$('dl').classList.remove('main')}}catch{}
 $('share').onclick=async()=>{const f=await make();if(!f)return;try{await navigator.share({files:[f]})}catch(e){if(e.name!=='AbortError')say('Sharing did not open. Please download the banner instead.',1)}};
+const toPng=()=>new Promise(r=>{const c=document.createElement('canvas');draw(c,S.size,S.theme,L[S.size].k);c.toBlob(r,'image/png')});
+const canShare=()=>!$('share').hidden;
+$('li').onclick=async()=>{
+ if(canShare()){const f=await make();if(!f)return;const t=copy();try{await navigator.share({files:[f],text:$('cap').value})}catch(e){if(e.name!=='AbortError')say('Sharing did not open. Please download the banner instead.',1)}await t;return}
+ if(!check())return;let ok=false;try{await navigator.clipboard.write([new ClipboardItem({'image/png':toPng()})]);ok=true}catch{}
+ const f=await make(),mac=/Mac/.test(navigator.platform);{const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.append(a);a.click();a.remove()}
+ $('l1').textContent=ok?'Your banner is copied and downloaded. LinkedIn will open with your text already in the post.':'Your banner is downloaded. LinkedIn will open with your text already in the post.';
+ $('l2').textContent=ok?`In LinkedIn, click inside the post and press ${mac?'Cmd':'Ctrl'} + V to add the banner. If it does not appear, add the downloaded file with the photo button.`:'In LinkedIn, add the downloaded banner with the photo button.';
+ $('lgo').href='https://www.linkedin.com/feed/?shareActive=true&text='+encodeURIComponent($('cap').value);$('ld').showModal()};
+$('lx').onclick=()=>$('ld').close();
 async function copy(){try{await navigator.clipboard.writeText($('cap').value)}catch{$('cap').select();document.execCommand('copy')}}
 $('copy').onclick=async()=>{await copy();$('copy').textContent='Copied';setTimeout(()=>$('copy').textContent='Copy the text',1800)};
 onresize=render;
